@@ -1,0 +1,10 @@
+langcode: en
+status: true
+dependencies: {  }
+name: 'Music Post'
+type: music_post
+description: 'A shared piece of music: an external player link (Spotify/YouTube), the artist, tags and a short comment.'
+help: ''
+new_revision: true
+preview_mode: 1
+display_submitted: true

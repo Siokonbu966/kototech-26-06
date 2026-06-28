@@ -1,0 +1,15 @@
+name: 'Music Share'
+type: module
+description: 'Headless music sharing app: Music Post content type, tags, and JSON:API + OAuth2 wiring consumed by the React SPA frontend.'
+package: Custom
+core_version_requirement: ^11
+dependencies:
+  - drupal:node
+  - drupal:taxonomy
+  - drupal:field
+  - drupal:link
+  - drupal:text
+  - drupal:jsonapi
+  - drupal:serialization
+  - simple_oauth:simple_oauth
+  - consumers:consumers

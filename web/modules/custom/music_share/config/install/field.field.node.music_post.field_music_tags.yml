@@ -1,0 +1,28 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_music_tags
+    - node.type.music_post
+    - taxonomy.vocabulary.music_tags
+id: node.music_post.field_music_tags
+field_name: field_music_tags
+entity_type: node
+bundle: music_post
+label: Tags
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      music_tags: music_tags
+    sort:
+      field: name
+      direction: asc
+    auto_create: true
+    auto_create_bundle: music_tags
+field_type: entity_reference

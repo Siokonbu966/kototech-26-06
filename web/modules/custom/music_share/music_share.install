@@ -1,0 +1,111 @@
+<?php
+
+/**
+ * @file
+ * Install/uninstall hooks for the Music Share module.
+ *
+ * Things that cannot live in config/install/ because the target config already
+ * exists at core-install time:
+ *  - role permissions (user.role.*)
+ *  - jsonapi.settings (created when JSON:API is enabled)
+ *  - OAuth2 Consumer entity (content entity, not config)
+ */
+
+use Drupal\consumers\Entity\Consumer;
+use Drupal\user\Entity\Role;
+use Drupal\user\RoleInterface;
+
+/**
+ * Implements hook_install().
+ */
+function music_share_install() {
+  // Authenticated users may post and manage their own music posts.
+  // Anonymous keeps only the default "access content".
+  $role = Role::load(RoleInterface::AUTHENTICATED_ID);
+  if ($role) {
+    foreach ([
+      'create music_post content',
+      'edit own music_post content',
+      'delete own music_post content',
+      'create terms in music_tags',
+      // Required for OAuth2 authorization code grant.
+      'grant simple_oauth codes',
+    ] as $permission) {
+      $role->grantPermission($permission);
+    }
+    $role->save();
+  }
+
+  // Allow the decoupled React SPA to create/update content through JSON:API.
+  \Drupal::configFactory()
+    ->getEditable('jsonapi.settings')
+    ->set('read_only', FALSE)
+    ->save();
+
+  // Create the OAuth2 consumer for the React SPA (PKCE public client).
+  // Use a fixed UUID so the frontend can hardcode CLIENT_ID without a runtime
+  // lookup. Delete any auto-created "Default Consumer" first (the consumers
+  // module creates one on install with a random UUID).
+  $target_uuid = 'deadbeef-0000-4000-8000-000000000001';
+  $storage = \Drupal::entityTypeManager()->getStorage('consumer');
+  $existing = $storage->loadByProperties(['uuid' => $target_uuid]);
+  if (empty($existing)) {
+    // Remove the auto-generated default consumer so only ours exists.
+    foreach ($storage->loadMultiple() as $c) {
+      $c->delete();
+    }
+    $consumer = Consumer::create([
+      'uuid' => $target_uuid,
+      // simple_oauth identifies clients by client_id (not uuid).
+      'client_id' => $target_uuid,
+      'label' => 'Music Share SPA',
+      'secret' => NULL,
+      'confidential' => FALSE,
+      // Relative '/callback' works on any host (localhost, CSB, Codespaces).
+      // league/oauth2-server does exact-match; the browser resolves it relative
+      // to the current origin after the Drupal authorize redirect.
+      'redirect' => '/callback',
+      'description' => 'React SPA — authorization_code with PKCE.',
+      'grant_types' => [
+        ['value' => 'authorization_code'],
+        ['value' => 'refresh_token'],
+      ],
+      'automatic_authorization' => TRUE,
+      'access_token_expiration' => 300,
+      'refresh_token_expiration' => 1209600,
+    ]);
+    $consumer->save();
+  }
+
+  // The music_share scope is shipped via config/install/simple_oauth.oauth2_scope.music_share.yml.
+  // Attach it as the default scope on the Consumer so the authorize endpoint
+  // accepts requests without an explicit scope= parameter.
+  $consumers = \Drupal::entityTypeManager()
+    ->getStorage('consumer')
+    ->loadByProperties(['client_id' => $target_uuid]);
+  if ($consumers) {
+    $consumer = reset($consumers);
+    $consumer->set('authorization_code_scopes', [['scope_id' => 'music_share']]);
+    $consumer->save();
+  }
+
+  // Configure simple_oauth key paths. Keys must be generated separately
+  // (see setup.sh). Paths live inside the container at /opt/drupal/keys/.
+  \Drupal::configFactory()
+    ->getEditable('simple_oauth.settings')
+    ->set('public_key', '/opt/drupal/keys/public.key')
+    ->set('private_key', '/opt/drupal/keys/private.key')
+    ->set('token_expiration', 300)
+    ->set('refresh_token_expiration', 1209600)
+    ->save();
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function music_share_uninstall() {
+  \Drupal::configFactory()
+    ->getEditable('jsonapi.settings')
+    ->set('read_only', TRUE)
+    ->save();
+}

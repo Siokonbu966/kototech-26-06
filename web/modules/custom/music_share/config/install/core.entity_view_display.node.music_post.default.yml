@@ -1,0 +1,60 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.field.node.music_post.body
+    - field.field.node.music_post.field_artist
+    - field.field.node.music_post.field_music_tags
+    - field.field.node.music_post.field_music_url
+    - node.type.music_post
+  module:
+    - link
+    - text
+    - user
+id: node.music_post.default
+targetEntityType: node
+bundle: music_post
+mode: default
+content:
+  field_artist:
+    type: string
+    label: inline
+    weight: 1
+    region: content
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+  field_music_url:
+    type: link
+    label: inline
+    weight: 2
+    region: content
+    settings:
+      trim_length: null
+      url_only: false
+      url_plain: false
+      rel: '0'
+      target: '0'
+    third_party_settings: {  }
+  field_music_tags:
+    type: entity_reference_label
+    label: inline
+    weight: 3
+    region: content
+    settings:
+      link: true
+    third_party_settings: {  }
+  body:
+    type: text_default
+    label: hidden
+    weight: 4
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  langcode: true

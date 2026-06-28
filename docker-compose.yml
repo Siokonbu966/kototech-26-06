@@ -15,6 +15,11 @@ services:
 
   drupal:
     build: ./
+    # Load Auth0 / OIDC credentials (OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET)
+    # into the container env so settings.php can read them via getenv().
+    # Copy .env.example to .env before `docker compose up` (the file must exist).
+    env_file:
+      - .env
     volumes:
       - ./web/themes:/var/www/html/themes
       - ./web/modules:/var/www/html/modules
@@ -26,6 +31,22 @@ services:
       - "8080:80"
     depends_on:
       - mysql
+
+  # React + Vite dev server for the decoupled frontend. It proxies API paths
+  # (/jsonapi, /session, /user, /openid-connect, ...) to the drupal service.
+  frontend:
+    image: node:20
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      DRUPAL_URL: "http://drupal:80"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - drupal
 
 volumes:
   data: {}

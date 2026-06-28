@@ -1,0 +1,18 @@
+langcode: en
+status: true
+dependencies: {}
+id: music_share
+name: music_share
+description: 'Access to music share JSON:API endpoints'
+grant_types:
+  authorization_code:
+    status: true
+    description: 'Access via authorization code'
+  refresh_token:
+    status: true
+    description: 'Refresh token access'
+umbrella: false
+parent: null
+granularity_id: role
+granularity_configuration:
+  role: authenticated

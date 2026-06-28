@@ -1,0 +1,8 @@
+langcode: en
+status: true
+dependencies: {  }
+name: 'Music Tags'
+vid: music_tags
+description: 'Free-tagging vocabulary for music posts (genre, mood, etc.).'
+weight: 0
+new_revision: false
